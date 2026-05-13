@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sporty Car Watchlist</title>
+    <link rel="stylesheet" href="static/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">SGCarMart Watchlist</p>
+          <h1>运动型二手车筛选</h1>
+        </div>
+        <div class="actions">
+          <button id="runScrape" class="primary-btn" type="button">抓取最新</button>
+          <a id="downloadCsv" class="ghost-btn" href="/api/download.csv">下载 CSV</a>
+          <a id="downloadJson" class="ghost-btn" href="/api/download.json">下载 JSON</a>
+        </div>
+      </header>
+
+      <section class="status-strip">
+        <div>
+          <span class="label">状态</span>
+          <strong id="jobStatus">读取中</strong>
+        </div>
+        <div>
+          <span class="label">更新时间</span>
+          <strong id="generatedAt">-</strong>
+        </div>
+        <label class="schedule-toggle">
+          <input id="scheduleEnabled" type="checkbox" />
+          <span>自动抓取</span>
+        </label>
+        <label class="interval-input">
+          <span>间隔</span>
+          <input id="scheduleHours" type="number" min="1" step="1" value="24" />
+          <span>小时</span>
+        </label>
+      </section>
+
+      <section class="metrics" aria-label="关键指标">
+        <div class="metric">
+          <span>候选</span>
+          <strong id="metricTotal">0</strong>
+        </div>
+        <div class="metric">
+          <span>BMW</span>
+          <strong id="metricBmw">0</strong>
+        </div>
+        <div class="metric">
+          <span>MINI</span>
+          <strong id="metricMini">0</strong>
+        </div>
+        <div class="metric">
+          <span>平均年化</span>
+          <strong id="metricAnnual">-</strong>
+        </div>
+        <div class="metric">
+          <span>平均里程</span>
+          <strong id="metricMileage">-</strong>
+        </div>
+        <div class="metric">
+          <span>降价</span>
+          <strong id="metricDrops">0</strong>
+        </div>
+      </section>
+
+      <section class="filters" aria-label="筛选">
+        <label>
+          <span>车型关键词</span>
+          <input id="searchText" type="search" placeholder="M240i, 430i, JCW..." />
+        </label>
+        <label>
+          <span>车系</span>
+          <select id="watchlistFilter">
+            <option value="">全部</option>
+          </select>
+        </label>
+        <label class="range-filter">
+          <span class="filter-head"><span>最低年份</span><output id="minYearValue">2017</output></span>
+          <input id="minYear" type="range" min="2017" max="2026" step="1" value="2017" />
+          <span class="range-scale"><small>2017</small><small>2026</small></span>
+        </label>
+        <label class="range-filter">
+          <span class="filter-head"><span>最高里程</span><output id="maxMileageValue">120,000 km</output></span>
+          <input id="maxMileage" type="range" min="0" max="160000" step="5000" value="120000" />
+          <span class="range-scale"><small>0</small><small>160k</small></span>
+        </label>
+        <label class="range-filter">
+          <span class="filter-head"><span>最低 COE</span><output id="minCoeValue">不限</output></span>
+          <input id="minCoe" type="range" min="0" max="10" step="0.5" value="0" />
+          <span class="range-scale"><small>不限</small><small>10 年</small></span>
+        </label>
+        <label class="range-filter">
+          <span class="filter-head"><span>最高总价</span><output id="maxPriceValue">不限</output></span>
+          <input id="maxPrice" type="range" min="50000" max="350000" step="5000" value="350000" />
+          <span class="range-scale"><small>50k</small><small>不限</small></span>
+        </label>
+        <label class="range-filter">
+          <span class="filter-head"><span>最高年化</span><output id="maxAnnualValue">不限</output></span>
+          <input id="maxAnnual" type="range" min="20000" max="70000" step="1000" value="70000" />
+          <span class="range-scale"><small>20k</small><small>不限</small></span>
+        </label>
+        <label>
+          <span>最多车主</span>
+          <input id="maxOwners" type="number" min="1" step="1" placeholder="不限" />
+        </label>
+        <label>
+          <span>排序</span>
+          <select id="sortBy">
+            <option value="value">综合推荐</option>
+            <option value="mileage">里程低优先</option>
+            <option value="annualized">年化低优先</option>
+            <option value="year">年份新优先</option>
+            <option value="price">总价低优先</option>
+            <option value="coe">COE 长优先</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="space-stage" aria-label="三维候选空间">
+        <div class="space-copy">
+          <div>
+            <p class="eyebrow">3D Value Space</p>
+            <h2>年份 / 里程 / 价格</h2>
+          </div>
+          <div class="space-tools">
+            <span id="spaceNote">-</span>
+            <button id="spaceSaveImage" class="icon-btn text-icon-btn" type="button" title="保存完整 3D 图片" aria-label="保存完整 3D 图片">保存图</button>
+            <button id="spaceFullscreen" class="icon-btn" type="button" title="全屏查看" aria-label="全屏查看 3D 图">⛶</button>
+          </div>
+        </div>
+        <div id="spaceChart" class="space-chart" role="img" aria-label="年份、里程、价格三维散点图"></div>
+        <div class="coe-size-legend" aria-label="COE 球体大小图例">
+          <strong>COE 半径</strong>
+          <span><i class="coe-dot coe-dot-small"></i>2 年</span>
+          <span><i class="coe-dot coe-dot-mid"></i>5 年</span>
+          <span><i class="coe-dot coe-dot-large"></i>8 年+</span>
+        </div>
+        <div id="selectedCar" class="selected-car is-empty"></div>
+      </section>
+
+      <section class="charts" aria-label="图表">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>价格 / 里程</h2>
+            <span id="scatterNote">-</span>
+          </div>
+          <div id="scatterChart" class="chart" role="img" aria-label="价格和里程散点图"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>候选分布</h2>
+            <span id="barNote">-</span>
+          </div>
+          <div id="barChart" class="chart" role="img" aria-label="候选分布柱状图"></div>
+        </div>
+      </section>
+
+      <section class="table-panel">
+        <div class="panel-heading">
+          <h2>候选列表</h2>
+          <span id="rowCount">0 台</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>车型</th>
+                <th>价格</th>
+                <th>变化</th>
+                <th>年化</th>
+                <th>注册</th>
+                <th>COE</th>
+                <th>里程</th>
+                <th>排量</th>
+                <th>车主</th>
+                <th>发现</th>
+                <th>链接</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="log-panel">
+        <div class="panel-heading">
+          <h2>抓取日志</h2>
+          <span id="logCount">0</span>
+        </div>
+        <pre id="logs"></pre>
+      </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2/dist/echarts-gl.min.js"></script>
+    <script src="static/app.js"></script>
+  </body>
+</html>
